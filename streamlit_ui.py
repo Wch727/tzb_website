@@ -75,6 +75,11 @@ def inject_custom_css() -> None:
     """注入统一的产品化样式。"""
     css_path = BASE_DIR / "assets" / "styles" / "site_core.css"
     css = css_path.read_text(encoding="utf-8")
+    css += (css_path.parent / "museum.css").read_text(encoding="utf-8")
+    css = css.replace("__MARCH__", _asset_to_data_uri("assets/images/summit.webp"))
+    css = css.replace("__TITLE__", _asset_to_data_uri("assets/images/march-title.svg"))
+    css += (css_path.parent / "expedition.css").read_text(encoding="utf-8")
+    css = css.replace("__CHAPTERS__", _asset_to_data_uri("assets/images/chapters.webp"))
     st.markdown(f"<style>\n{css}\n</style>", unsafe_allow_html=True)
 
 
@@ -364,81 +369,32 @@ def _nav_action(label: str, target: str, current_page: str, current_aliases: Lis
 def render_top_nav(current_page: str) -> None:
     """渲染页内顶部导航。"""
     current_model = get_selected_model_info()
-    current_role = st.session_state.get("selected_role_name", "侦察兵")
     current_activity = get_activity(st.session_state.get("current_activity_id", "")) or {}
     current_activity_name = current_activity.get("name", "")
-    subtitle_map = {
-        "首页": "从主展入口进入路线、人物、精神与互动学习内容。",
-        "长征路线": "按四大篇章浏览长征主线展项，进入单节点深度阅读。",
-        "节点展项": "单独浏览当前节点的图文讲解、语音导览与互动入口。",
-        "剧情答题": "闭卷完成节点挑战，提交后进入解析、复盘与成长奖励。",
-        "知识百问": "围绕长征史问题进入问答、延伸阅读与依据检索。",
-        "讲解工坊": "围绕节点与专题生成讲解稿和短视频脚本。",
-        "活动中心": "查看活动、分享入口、协作方式与参与路径。",
-        "排行榜": "查看个人、小队、单位与活动排行。",
-        "使用设置": "调整导览模式、模型选择与访问会话设置。",
-        "内容运营": "维护内容、活动与知识库运行状态。",
-        "导览速览": "从重点问题、展项与讲解入口快速进入长征主线。",
-        "数据大屏": "集中呈现参与情况、热度变化与榜单数据。",
-    }
-    chips = []
-    if current_page == "剧情答题":
-        chips.append(render_template("masthead_chip.html", text=f"闯关身份：{html.escape(current_role)}"))
-    if current_activity_name:
-        chips.append(render_template("masthead_chip.html", text=f"活动：{html.escape(current_activity_name)}"))
-    if current_model and current_page in {"知识百问", "讲解工坊", "使用设置"}:
-        chips.append(
-            render_template(
-                "masthead_chip.html",
-                text=f"模型：{html.escape(current_model.get('display_name', '知识导览模式'))}",
-            )
-        )
-    st.html(
-        render_template(
-            "masthead.html",
-            kicker="长征主题数字展",
-            title=html.escape(APP_TITLE),
-            subtitle=html.escape(subtitle_map.get(current_page, "沿着长征主线浏览展项、知识与互动学习内容。")),
-            chips_html="".join(chips),
-        )
-    )
-    st.html(render_template("nav_section_label.html", label="展览导览"))
-    row1 = st.columns(6)
-    with row1[0]:
-        _nav_action("首页", "pages/1_首页.py", current_page)
-    with row1[1]:
-        _nav_action("长征路线", "pages/3_长征路线.py", current_page)
-    with row1[2]:
-        _nav_action("节点展项", "pages/14_节点展项.py", current_page)
-    with row1[3]:
-        _nav_action("知识百问", "pages/5_知识库.py", current_page)
-    with row1[4]:
-        _nav_action("人物专题", "pages/13_人物专题.py", current_page)
-    with row1[5]:
-        _nav_action("讲解工坊", "pages/11_讲解生成.py", current_page)
-
-    st.html(render_template("nav_section_label.html", label="互动与活动"))
-    row2 = st.columns(6)
-    with row2[0]:
-        _nav_action("互动闯关", "pages/4_剧情答题.py", current_page, current_aliases=["剧情答题", "互动闯关"])
-    with row2[1]:
-        _nav_action("活动中心", "pages/6_活动中心.py", current_page)
-    with row2[2]:
-        _nav_action("排行榜", "pages/7_排行榜.py", current_page)
-    with row2[3]:
-        _nav_action("导览速览", "pages/10_测试体验.py", current_page)
-    with row2[4]:
-        _nav_action("数据大屏", "pages/12_数据大屏.py", current_page)
-    with row2[5]:
-        _nav_action("使用设置", "pages/8_配置页.py", current_page)
-
-    if st.session_state.get("admin_authenticated"):
-        st.html(render_template("nav_section_label.html", label="运营入口"))
-        admin_cols = st.columns(2)
-        with admin_cols[0]:
-            _nav_action("内容运营", "pages/9_管理员后台.py", current_page)
-        with admin_cols[1]:
-            _nav_action("使用设置", "pages/8_配置页.py", current_page)
+    primary = [
+        ("首页", "1_首页"), ("长征路线", "3_长征路线"), ("人物专题", "13_人物专题"),
+        ("知识百问", "5_知识库"), ("互动闯关", "4_剧情答题"), ("活动中心", "6_活动中心"),
+    ]
+    extra = [
+        ("节点展项", "14_节点展项"), ("讲解工坊", "11_讲解生成"), ("导览速览", "10_测试体验"),
+        ("排行榜", "7_排行榜"), ("数据大屏", "12_数据大屏"), ("使用设置", "8_配置页"),
+        ("内容运营", "9_管理员后台"),
+    ]
+    active = {"剧情答题": "互动闯关", "讲解生成": "讲解工坊"}.get(current_page, current_page)
+    with st.container(key="museumNav", horizontal=True, vertical_alignment="center", gap="small"):
+        st.html('<div class="wordmark"><b>★</b> 长征数字展馆</div>', width="content")
+        for label, path in primary:
+            _nav_action(label, f"pages/{path}.py", active)
+        with st.popover(active if active in dict(extra) else "更多"):
+            for label, path in extra:
+                _nav_action(label, f"pages/{path}.py", active)
+    context = []
+    if current_activity_name and active in {"活动中心", "排行榜", "数据大屏"}:
+        context.append(f"活动 · {current_activity_name}")
+    if current_model and active in {"知识百问", "讲解工坊", "使用设置"}:
+        context.append("模型 · " + current_model.get("display_name", "知识导览模式"))
+    if context:
+        st.caption("　 /　 ".join(context))
 
 
 def _hero_theme_class(title: str) -> str:

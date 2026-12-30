@@ -28,8 +28,9 @@ render_top_nav("知识百问")
 provider_config = build_current_provider_config()
 sample = load_home_sample_content()
 
-render_section("长征百问", "以问题为线索串联节点、人物、事件与精神专题，形成完整的阅读脉络。")
-render_model_banner()
+render_section("长征百问")
+with st.expander("模型与使用说明"):
+    render_model_banner()
 
 tab1, tab2, tab3 = st.tabs(["智能导览问答", "图文知识卡片", "学习复盘"])
 
@@ -46,21 +47,6 @@ with tab1:
 
     selected_node_id = st.session_state.get("selected_node_id", "")
     selected_node = get_route_node(selected_node_id) if selected_node_id else None
-
-    quick_left, quick_right = st.columns([1, 1])
-    with quick_left:
-        render_section("推荐问题", "从高频问题切入长征史的核心脉络。")
-        for index, question in enumerate(get_recommended_questions(limit=6)):
-            if st.button(question, key=f"knowledge_hot_{index}", width="stretch"):
-                st.session_state["pending_question"] = question
-    with quick_right:
-        render_section("节点相关问题", "围绕所选节点延展相关问题，进一步展开阅读。")
-        if selected_node:
-            for index, question in enumerate(build_node_related_questions(selected_node, limit=4)):
-                if st.button(question, key=f"knowledge_node_q_{index}", width="stretch"):
-                    st.session_state["pending_question"] = question
-        else:
-            st.info("选定一个主线节点后，这里将同步显示与之相关的问题。")
 
     messages = st.session_state.get("qa_messages", [])
     for message in messages:
@@ -80,7 +66,23 @@ with tab1:
                     for item in message.get("extended_reading", []):
                         st.markdown(f"- **{item.get('title', item.get('question', ''))}**：{item.get('summary', item.get('answer', ''))}")
 
-    question = st.chat_input("请输入你想进一步了解的长征史问题")
+    question = st.chat_input("输入问题，例如「为什么要四渡赤水？」")
+
+    quick_left, quick_right = st.columns([1, 1])
+    with quick_left:
+        render_section("推荐问题", "从高频问题切入长征史的核心脉络。")
+        for index, question in enumerate(get_recommended_questions(limit=6)):
+            if st.button(question, key=f"knowledge_hot_{index}", width="stretch"):
+                st.session_state["pending_question"] = question
+    with quick_right:
+        render_section("节点相关问题", "围绕所选节点延展相关问题，进一步展开阅读。")
+        if selected_node:
+            for index, question in enumerate(build_node_related_questions(selected_node, limit=4)):
+                if st.button(question, key=f"knowledge_node_q_{index}", width="stretch"):
+                    st.session_state["pending_question"] = question
+        else:
+            st.page_link("pages/3_长征路线.py", label="去长征路线选择一站", icon=":material/map:")
+
     if st.session_state.get("pending_question") and not question:
         question = st.session_state.pop("pending_question")
     if question:

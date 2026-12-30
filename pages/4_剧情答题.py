@@ -12,8 +12,6 @@ from dashboard_data import record_answer_event, record_participation_event, reco
 from game_components import (
     render_answer_arena,
     render_campaign_map,
-    render_chapter_prologue,
-    render_chapter_mission_grid,
     render_collectible_wall,
     render_collectible_unlock,
     render_command_center,
@@ -21,7 +19,6 @@ from game_components import (
     render_debrief_panel,
     render_game_hud,
     render_hint_panel,
-    render_option_cards,
     render_quest_board,
     render_report_cards,
     render_reward_track,
@@ -29,10 +26,8 @@ from game_components import (
     render_tactic_preview,
 )
 from content_store import ROUTE_CHAPTERS
-from knowledge_cards import build_related_knowledge_bundle
 from leaderboard import build_user_share_text, record_leaderboard_entry
 from media import render_audio_player, render_digital_human, render_node_image, render_svg_artwork
-from platform_components import level_card_html
 from quiz_engine import create_story_state, get_stage_package, submit_stage_answer
 from role_system import get_role, list_roles
 from streamlit_ui import (
@@ -40,7 +35,6 @@ from streamlit_ui import (
     render_boss_stage_outcome,
     render_detail_panels,
     render_formal_script,
-    render_hero,
     render_scroll_anchor,
     render_pending_scroll_to_top,
     render_section,
@@ -126,160 +120,108 @@ def _render_game_lobby() -> None:
     roles = list_roles()
     current_activity = get_activity(st.session_state.get("current_activity_id", "knowledge-contest"))
     pending_node_id = st.session_state.get("pending_game_start_node_id", "") or st.session_state.get("selected_node_id", "")
-    target_node = get_route_node(pending_node_id) if pending_node_id else {}
-    target_title = target_node.get("title", "从活动主线起点开始")
-    target_desc = (
-        f"{target_node.get('date', '')} · {target_node.get('place', '')}"
-        if target_node
-        else "未指定节点时，将从当前活动的第一关开始。"
-    )
-    st.markdown(
-        render_template_block(
-            "game_lobby.html",
-            "game_components.css",
-            title="长征主线挑战营",
-            subtitle="先看展，再闯关。挑战开始后只保留必要任务线索，提交答案后再解锁解析、历史小课堂和成长奖励。",
-            target_title=html.escape(target_title),
-            target_desc=html.escape(target_desc),
-        ),
-        unsafe_allow_html=True,
-    )
-    node_scope = current_activity.get("node_scope", []) or []
-    if not node_scope:
-        node_scope = [node_id for chapter in ROUTE_CHAPTERS for node_id in chapter.get("node_ids", [])]
-    nodes_by_id = {node_id: get_route_node(node_id) for node_id in node_scope}
-    nodes_by_id = {node_id: node for node_id, node in nodes_by_id.items() if node}
-    completed_ids = st.session_state.get("story_state", {}).get("progress", {}).get("completed_nodes", [])
-    active_chapter = next(
-        (chapter for chapter in ROUTE_CHAPTERS if pending_node_id in chapter.get("node_ids", [])),
-        ROUTE_CHAPTERS[0],
-    )
-    st.session_state["selected_game_chapter_id"] = active_chapter.get("id", "")
+    scope = current_activity.get("node_scope", [])
+    chapters = []
+    for number, chapter in enumerate(ROUTE_CHAPTERS, 1):
+        ids = [key for key in chapter["node_ids"] if (not scope or key in scope) and get_route_node(key)]
+        if ids:
+            chapters.append((number, chapter, ids))
+    if not chapters:
+        st.info("本次活动没有开放关卡，请切换活动。")
+        st.page_link("pages/6_活动中心.py", label="选择活动")
+        return
 
-    render_section("选择行动篇章", "先选择一个大章进入行动地图。每个篇章包含数个小关，完成后可解锁篇章勋章与节点纪念卡。")
-    render_chapter_mission_grid(
-        ROUTE_CHAPTERS,
-        nodes_by_id,
-        pending_node_id,
-        completed_ids,
-    )
-    chapter_cols = st.columns(4)
-    for index, chapter in enumerate(ROUTE_CHAPTERS):
-        chapter_node_ids = [node_id for node_id in chapter.get("node_ids", []) if node_id in nodes_by_id]
-        if not chapter_node_ids:
-            continue
-        selected_chapter = chapter.get("id") == st.session_state.get("selected_game_chapter_id")
-        with chapter_cols[index % len(chapter_cols)]:
-            if st.button(
-                "正在行动" if selected_chapter else "进入本章",
-                key=f"select_game_chapter::{chapter.get('id', index)}",
-                width="stretch",
-                type="primary" if selected_chapter else "secondary",
-            ):
-                st.session_state["selected_game_chapter_id"] = chapter.get("id", "")
-                st.session_state["pending_game_start_node_id"] = chapter_node_ids[0]
-                st.session_state["selected_node_id"] = chapter_node_ids[0]
-                st.rerun()
+    number, chapter, ids = next((c for c in chapters if pending_node_id in c[2]), chapters[0])
+    if pending_node_id not in ids:
+        pending_node_id = ids[0]
+    target = get_route_node(pending_node_id)
+    st.session_state["selected_game_chapter_id"] = chapter["id"]
+    missions = [
+        "封锁线正在收紧。带上有限的粮草，找出突围的路。",
+        "前路未定。读懂会议背后的分歧，判断队伍该往哪里走。",
+        "追兵逼近，江河阻路。你能抓住转瞬即逝的渡河时机吗？",
+        "翻过雪山，穿越草地。最后一段路，怎样把队伍带到会师地？",
+    ]
+    with st.container(key="warRoom"):
+        st.html(f'<div class="opsLabel">◆　剧情挑战　 /　{html.escape(current_activity.get("name", "长征主线"))}</div>')
+        left, right = st.columns([.88, 1.32], vertical_alignment="center", gap="large")
+        with left:
+            st.html(f"""
+                <div class="missionCopy">
+                    <span>CHAPTER　0{number}　 /　{html.escape(chapter["title"])}</span>
+                    <h1>{html.escape(target["title"])}</h1>
+                    <p>{missions[number - 1]}</p>
+                </div>""")
+            with st.container(key="chooseStop", horizontal=True):
+                for key in ids:
+                    if st.button(get_route_node(key)["title"], key=f"level_{key}",
+                                 type="primary" if key == pending_node_id else "secondary"):
+                        _select_level(key)
+            launch = st.empty()
+            with st.popover("身份与署名", icon=":material/badge:"):
+                identity_left, identity_right = st.columns(2)
+                with identity_left:
+                    st.session_state["user_name"] = st.text_input(
+                        "参与者姓名",
+                        value=st.session_state.get("user_name", "红色学习者"),
+                    )
+                with identity_right:
+                    st.session_state["unit_name"] = st.text_input(
+                        "班级 / 单位 / 小组",
+                        value=st.session_state.get("unit_name", "体验组"),
+                    )
 
-    render_reward_track(
-        {
-            "red_star_points": 0,
-            "grain": 5,
-            "rank_title": "红军新兵",
-            "medals": [],
-            "unlocked_cards": [],
-        },
-        title="本次挑战可解锁：红星积分、虚拟粮草、篇章勋章、节点纪念卡",
-    )
-    render_quest_board(
-        st.session_state.get("story_state", {}).get("progress", {}),
-        ROUTE_CHAPTERS,
-    )
+                role_ids = [item["role_id"] for item in roles]
+                selected_role_id = st.radio(
+                    "选择本次闯关身份",
+                    role_ids,
+                    horizontal=True,
+                    index=role_ids.index(st.session_state.get("selected_role_id", "scout"))
+                    if st.session_state.get("selected_role_id", "scout") in role_ids
+                    else 0,
+                    format_func=lambda item: get_role(item).get("name", item),
+                )
+                selected_role = get_role(selected_role_id)
+                st.session_state["selected_role_id"] = selected_role_id
+                st.session_state["selected_role_name"] = selected_role.get("name", "侦察兵")
 
-    render_section("选择具体关卡", "选好篇章后，再从本章的小关进入。重点关会以更高难度和更高奖励呈现。")
-    selected_chapter_id = st.session_state.get("selected_game_chapter_id", active_chapter.get("id", ""))
-    selected_chapter = next(
-        (chapter for chapter in ROUTE_CHAPTERS if chapter.get("id") == selected_chapter_id),
-        active_chapter,
-    )
-    level_nodes = [get_route_node(node_id) for node_id in selected_chapter.get("node_ids", []) if node_id in node_scope]
-    level_nodes = [item for item in level_nodes if item]
-    render_chapter_prologue(selected_chapter, level_nodes)
-    if level_nodes:
-        selected_level_index = next(
-            (
-                index
-                for index, item in enumerate(level_nodes)
-                if item.get("id") == pending_node_id
-            ),
-            0,
+                with st.expander("各身份能力"):
+                    _render_role_cards(roles)
+            role = html.escape(selected_role["name"])
+            st.html(f'<div class="supplies">{role}　 /　初始粮草 × {selected_role.get("starter_grain", 5)}　 /　闭卷答题</div>')
+        with right:
+            with st.container(key="chapterDeck"):
+                slots = st.columns(len(chapters), gap="small")
+                for slot, (num, item, stops) in zip(slots, chapters):
+                    with slot, st.container(key=f"scene{num}"):
+                        if st.button(f"{item['title']}  "+chr(10)+f"{len(stops)} 关",
+                                     key=f"playChapter{num}", width="stretch",
+                                     type="primary" if num == number else "secondary"):
+                            _select_level(stops[0])
+    if launch.button("开始行动", key="launchMission", icon=":material/play_arrow:", type="primary"):
+        story_state = create_story_state(
+            role_id=selected_role_id,
+            activity_id=st.session_state.get("current_activity_id", "knowledge-contest"),
+            start_node_id=pending_node_id,
         )
-        render_campaign_map(
-            level_nodes,
-            selected_level_index,
-            completed_ids,
-        )
-        level_cols = st.columns(4)
-        for index, node in enumerate(level_nodes):
-            selected = node.get("id") == pending_node_id
-            with level_cols[index % len(level_cols)]:
-                st.markdown(level_card_html(node, index + 1, selected=selected), unsafe_allow_html=True)
-                if st.button(
-                    "已选择" if selected else "选择此关",
-                    key=f"select_game_level::{node.get('id', index)}",
-                    width="stretch",
-                    type="primary" if selected else "secondary",
-                ):
-                    st.session_state["pending_game_start_node_id"] = node.get("id", "")
-                    st.session_state["selected_node_id"] = node.get("id", "")
-                    st.rerun()
-    else:
-        st.info("当前篇章暂未配置可挑战关卡，将从长征主线起点开始。")
+        st.session_state["story_state"] = story_state
+        st.session_state["game_active"] = True
+        st.session_state.pop("story_last_result", None)
+        _record_story_entry(story_state)
+        st.rerun()
 
-    render_section("选择身份", "不同身份对应不同任务提示和加成方向。")
-    _render_role_cards(roles)
-    identity_left, identity_right = st.columns(2)
-    with identity_left:
-        st.session_state["user_name"] = st.text_input(
-            "参与者姓名",
-            value=st.session_state.get("user_name", "红色学习者"),
-        )
-    with identity_right:
-        st.session_state["unit_name"] = st.text_input(
-            "班级 / 单位 / 小组",
-            value=st.session_state.get("unit_name", "体验组"),
-        )
+    with st.expander("任务与奖励"):
+        render_quest_board(st.session_state.get("story_state", {}).get("progress", {}), ROUTE_CHAPTERS)
+        render_reward_track({"red_star_points": selected_role.get("starter_stars", 0),
+                             "grain": selected_role.get("starter_grain", 5),
+                             "rank_title": "红军新兵", "medals": [], "unlocked_cards": []})
+        st.page_link("pages/3_长征路线.py", label="查看长征路线")
 
-    role_ids = [item["role_id"] for item in roles]
-    selected_role_id = st.radio(
-        "选择本次闯关身份",
-        role_ids,
-        horizontal=True,
-        index=role_ids.index(st.session_state.get("selected_role_id", "scout"))
-        if st.session_state.get("selected_role_id", "scout") in role_ids
-        else 0,
-        format_func=lambda item: get_role(item).get("name", item),
-    )
-    selected_role = get_role(selected_role_id)
-    st.session_state["selected_role_id"] = selected_role_id
-    st.session_state["selected_role_name"] = selected_role.get("name", "侦察兵")
 
-    start_left, start_right = st.columns([1.2, 0.8])
-    with start_left:
-        if st.button("开始闭卷挑战", width="stretch", type="primary"):
-            story_state = create_story_state(
-                role_id=selected_role_id,
-                activity_id=st.session_state.get("current_activity_id", "knowledge-contest"),
-                start_node_id=pending_node_id,
-            )
-            st.session_state["story_state"] = story_state
-            st.session_state["game_active"] = True
-            st.session_state.pop("story_last_result", None)
-            _record_story_entry(story_state)
-            st.rerun()
-    with start_right:
-        if st.button("先回展览路线", width="stretch"):
-            st.switch_page("pages/3_长征路线.py")
+def _select_level(node_id: str) -> None:
+    st.session_state["pending_game_start_node_id"] = node_id
+    st.session_state["selected_node_id"] = node_id
+    st.rerun()
 
 
 def _build_boss_outcome_script(outcome: dict) -> str:
@@ -381,7 +323,6 @@ def _render_answer_result_at_top(last_result: dict, team: dict) -> None:
     answered_bundle = last_result.get("knowledge_cards", []) or []
     next_node = last_result.get("next_node", {}) or {}
 
-    render_result_banner(last_result, team)
     render_collectible_unlock(last_result.get("unlocked_card", {}))
 
     if last_result.get("boss_stage_outcome"):
@@ -482,12 +423,6 @@ def _render_answer_result_at_top(last_result: dict, team: dict) -> None:
 setup_page("互动闯关", icon="🎮")
 render_scroll_anchor()
 render_top_nav("剧情答题")
-render_hero(
-    title="互动闯关",
-    subtitle="先在主展中了解征程，再进入闯关检验。挑战开始前选择身份与小队，提交答案后解锁解析、历史小课堂与成长奖励。",
-    badges=["闭卷挑战", "角色任务", "红军小队", "支部对抗"],
-)
-
 if not st.session_state.get("game_active") or not st.session_state.get("story_state"):
     _render_game_lobby()
     render_pending_scroll_to_top()
@@ -651,167 +586,180 @@ if story_state.get("finished"):
     st.stop()
 
 if last_result and last_result.get("answer_detail"):
-    _render_answer_result_at_top(last_result, team)
-    st.divider()
+    render_result_banner(last_result, team)
+    title = last_result.get("next_node", {}).get("title", "下一关")
+    st.write(last_result["answer_detail"].get("explanation", ""))
+    if st.button(f"继续行动　→　{title}", type="primary"):
+        st.session_state.pop("story_last_result", None)
+        st.rerun()
+    with st.expander("查看复盘与收集奖励"):
+        _render_answer_result_at_top(last_result, team)
+    render_pending_scroll_to_top()
+    st.stop()
 
 stage = get_stage_package(story_state)
 node = stage.get("node", {})
 progress = stage.get("progress", {})
-knowledge_bundle = build_related_knowledge_bundle(node)
 
 route_nodes = [get_route_node(node_id) for node_id in story_state.get("node_ids", [])]
 route_nodes = [item for item in route_nodes if item]
-render_campaign_map(
-    route_nodes,
-    int(story_state.get("current_index", 0)),
-    progress.get("completed_nodes", []),
-)
-render_command_center(stage, node, story_state, team)
-if stage.get("boss_stage"):
-    render_boss_stage_intro(stage.get("boss_stage", {}))
-    boss_media_left, boss_media_right = st.columns([1, 1])
-    with boss_media_left:
-        boss_audio_path = render_audio_player(
-            text=stage.get("story_script", ""),
-            cache_key=f"boss-prologue::{node.get('id', '')}",
-            button_label="播放大关过场",
-        )
-    with boss_media_right:
-        boss_digital_key = f"boss_digital::{node.get('id', '')}"
-        if st.button("切换大关讲解员模式", key=f"btn::{boss_digital_key}", width="stretch"):
-            st.session_state[boss_digital_key] = not st.session_state.get(
-                boss_digital_key,
-                False,
+with st.container(key="battle"):
+    chapter_num = next((i for i, c in enumerate(ROUTE_CHAPTERS, 1) if node["id"] in c["node_ids"]), 1)
+    st.html(f"""<div class="battleHead">
+        <span>行动　{story_state['current_index'] + 1:02d} / {len(route_nodes):02d}</span>
+        <b>★ {progress.get('red_star_points', 0)}　　粮草 × {progress.get('grain', 0)}</b></div>""")
+    scene, panel = st.columns([.85, 1.45], gap="large")
+    with scene:
+        st.html(f"""<div class="battleArt art{chapter_num}">
+            <small>{html.escape(node.get('date', ''))}　/　{html.escape(story_state['role_name'])}</small>
+            <h2>{html.escape(node['title'])}</h2></div>""")
+        with st.expander("选择行动策略"):
+            tactic_options = stage.get("tactic_options", []) or []
+            selected_tactic_id = ""
+            if tactic_options:
+                tactic_map = {item.get("id", ""): item for item in tactic_options}
+                selected_tactic_id = st.radio(
+                    "请选择本关行动策略",
+                    options=[item.get("id", "") for item in tactic_options],
+                    format_func=lambda option: tactic_map.get(option, {}).get("title", option),
+                    index=0,
+                    key=f"tactic::{node.get('id', '')}",
+                    horizontal=True,
+                )
+                render_tactic_preview(tactic_options, selected_tactic_id)
+
+        with st.expander("查看战况与任务"):
+            render_campaign_map(
+                route_nodes,
+                int(story_state.get("current_index", 0)),
+                progress.get("completed_nodes", []),
             )
-    if st.session_state.get(boss_digital_key, False):
-        render_digital_human(
-            section_text=stage.get("story_script", ""),
-            avatar_path=node.get("avatar", "assets/avatar/guide_digital_host.png"),
-            audio_path=boss_audio_path,
-            title=f"{node.get('title', '关键大关')}战役过场",
-            subtitle=stage.get("campaign_title", "关键大关"),
-            cache_key=f"boss-prologue::{node.get('id', '')}",
-        )
+            render_command_center(stage, node, story_state, team)
+            if stage.get("boss_stage"):
+                render_boss_stage_intro(stage.get("boss_stage", {}))
+                boss_media_left, boss_media_right = st.columns([1, 1])
+                with boss_media_left:
+                    boss_audio_path = render_audio_player(
+                        text=stage.get("story_script", ""),
+                        cache_key=f"boss-prologue::{node.get('id', '')}",
+                        button_label="播放大关过场",
+                    )
+                with boss_media_right:
+                    boss_digital_key = f"boss_digital::{node.get('id', '')}"
+                    if st.button("切换大关讲解员模式", key=f"btn::{boss_digital_key}", width="stretch"):
+                        st.session_state[boss_digital_key] = not st.session_state.get(
+                            boss_digital_key,
+                            False,
+                        )
+                if st.session_state.get(boss_digital_key, False):
+                    render_digital_human(
+                        section_text=stage.get("story_script", ""),
+                        avatar_path=node.get("avatar", "assets/avatar/guide_digital_host.png"),
+                        audio_path=boss_audio_path,
+                        title=f"{node.get('title', '关键大关')}战役过场",
+                        subtitle=stage.get("campaign_title", "关键大关"),
+                        cache_key=f"boss-prologue::{node.get('id', '')}",
+                    )
 
-render_game_hud(progress, team, story_state)
-render_combo_banner(progress)
-render_reward_track(progress, title="当前成长进度：积分、粮草、军衔、勋章与纪念卡")
+            render_game_hud(progress, team, story_state)
+            render_combo_banner(progress)
+            render_reward_track(progress, title="当前成长进度：积分、粮草、军衔、勋章与纪念卡")
 
-top_left, top_right = st.columns([1.05, 1.35])
-with top_left:
-    render_node_image(node, caption=node.get("place", ""))
-    if stage.get("question_type") == "地图纠错":
-        render_node_image(
-            {"title": "长征路线图", "image": "assets/images/changzheng_route_map.jpg", "place": "长征路线总览"},
-            caption="地图纠错题辅助路线图",
-        )
-    if stage.get("question_type") == "听音辨曲" and stage.get("audio_text"):
-        render_audio_player(
-            text=stage.get("audio_text", ""),
-            cache_key=f"quiz-audio-{node.get('id', '')}",
-            button_label="播放音频线索",
-        )
-    st.caption(f"时间：{node.get('date', '未标注')}")
-    st.caption(f"地点：{node.get('place', '未标注')}")
+            top_left, top_right = st.columns([1.05, 1.35])
+            with top_left:
+                render_node_image(node, caption=node.get("place", ""))
+                if stage.get("question_type") == "地图纠错":
+                    render_node_image(
+                        {"title": "长征路线图", "image": "assets/images/changzheng_route_map.jpg", "place": "长征路线总览"},
+                        caption="地图纠错题辅助路线图",
+                    )
+                if stage.get("question_type") == "听音辨曲" and stage.get("audio_text"):
+                    render_audio_player(
+                        text=stage.get("audio_text", ""),
+                        cache_key=f"quiz-audio-{node.get('id', '')}",
+                        button_label="播放音频线索",
+                    )
+                st.caption(f"时间：{node.get('date', '未标注')}")
+                st.caption(f"地点：{node.get('place', '未标注')}")
 
-with top_right:
-    st.markdown(f"## {node.get('title', '')}")
-    if stage.get("prologue"):
-        st.markdown(f"**过场导语：** {stage.get('prologue', '')}")
-    st.markdown(f"**题型：** {stage.get('question_type', '情境选择题')}")
-    st.markdown(f"**角色任务提示：** {stage.get('role_brief', '')}")
-    st.info("本关为闭卷挑战。请依据此前在展览页完成的学习和当前材料作出判断；答案提交后将解锁解析、知识卡片与下一站导览。")
-    role_task = stage.get("role_task", {}) or {}
-    if role_task:
-        st.markdown("### 本关角色任务卡")
-        st.write(role_task.get("mission_brief", ""))
-        for item in role_task.get("checklist", []):
-            st.markdown(f"- {item}")
-        if role_task.get("reward_hint"):
-            st.caption(f"奖励提示：{role_task.get('reward_hint', '')}")
-    if team:
-        st.markdown("### 小队协作状态")
-        st.write(
-            f"本次作答将为 **{team.get('team_name', '')}** 累积战绩，"
-            f"小队总分 {team.get('total_score', 0)}，"
-            f"队员 {len(team.get('members', []))} 人。"
-        )
+            with top_right:
+                st.markdown(f"## {node.get('title', '')}")
+                if stage.get("prologue"):
+                    st.markdown(f"**过场导语：** {stage.get('prologue', '')}")
+                st.markdown(f"**题型：** {stage.get('question_type', '情境选择题')}")
+                st.markdown(f"**角色任务提示：** {stage.get('role_brief', '')}")
+                st.info("本关为闭卷挑战。请依据此前在展览页完成的学习和当前材料作出判断；答案提交后将解锁解析、知识卡片与下一站导览。")
+                role_task = stage.get("role_task", {}) or {}
+                if role_task:
+                    st.markdown("### 本关角色任务卡")
+                    st.write(role_task.get("mission_brief", ""))
+                    for item in role_task.get("checklist", []):
+                        st.markdown(f"- {item}")
+                    if role_task.get("reward_hint"):
+                        st.caption(f"奖励提示：{role_task.get('reward_hint', '')}")
+                if team:
+                    st.markdown("### 小队协作状态")
+                    st.write(
+                        f"本次作答将为 **{team.get('team_name', '')}** 累积战绩，"
+                        f"小队总分 {team.get('total_score', 0)}，"
+                        f"队员 {len(team.get('members', []))} 人。"
+                    )
 
-render_section("作战简报", "本区只保留本关任务与作答规则，详细历史讲解将在提交答案后展开。")
-render_detail_panels(
-    [
-        {
-            "title": "本关目标",
-            "desc": "；".join(stage.get("mission_goals", [])[:2]) or "先看背景，再判断行动与历史意义。",
-        },
-        {
-            "title": "风险提示",
-            "desc": stage.get("risk_hint", "节点背景越清晰，历史判断越容易落到关键处。"),
-        },
-        {
-            "title": "奖励预告",
-            "desc": stage.get("reward_hint", "答对即可获得积分与粮草；策略契合还能获得额外奖励。"),
-        },
-    ]
-)
+            render_section("作战简报", "本区只保留本关任务与作答规则，详细历史讲解将在提交答案后展开。")
+            render_detail_panels(
+                [
+                    {
+                        "title": "本关目标",
+                        "desc": "；".join(stage.get("mission_goals", [])[:2]) or "先看背景，再判断行动与历史意义。",
+                    },
+                    {
+                        "title": "风险提示",
+                        "desc": stage.get("risk_hint", "节点背景越清晰，历史判断越容易落到关键处。"),
+                    },
+                    {
+                        "title": "奖励预告",
+                        "desc": stage.get("reward_hint", "答对即可获得积分与粮草；策略契合还能获得额外奖励。"),
+                    },
+                ]
+            )
 
-_render_battle_briefing(stage)
+            _render_battle_briefing(stage)
 
-render_section("本关行动策略", "先选行动策略，再进入作答。策略与关卡环境越匹配，奖励越高。")
-tactic_options = stage.get("tactic_options", []) or []
-selected_tactic_id = ""
-if tactic_options:
-    tactic_map = {item.get("id", ""): item for item in tactic_options}
-    selected_tactic_id = st.radio(
-        "请选择本关行动策略",
-        options=[item.get("id", "") for item in tactic_options],
-        format_func=lambda option: tactic_map.get(option, {}).get("title", option),
-        index=0,
-        key=f"tactic::{node.get('id', '')}",
-        horizontal=True,
-    )
-    render_tactic_preview(tactic_options, selected_tactic_id)
+    with panel:
+        st.html(f'<div class="opsLabel">{html.escape(stage.get("question_type","情境选择"))}</div>')
+        st.subheader(stage.get("question", ""))
+        if stage.get("question_type") in {"看图识史", "地图纠错"}:
+            picture = node if stage["question_type"] == "看图识史" else {"image":"assets/images/changzheng_route_map.jpg","title":"路线图"}
+            render_node_image(picture, caption=picture.get("title", ""))
+        if stage.get("question_type") == "听音辨曲" and stage.get("audio_text"):
+            render_audio_player(text=stage["audio_text"], cache_key=f"clue-{node['id']}", button_label="播放音频线索")
+        with st.expander("查看题目材料"):
+            render_answer_arena(stage, node)
+        with st.container(key="answers"):
+            answer = st.radio("作答选项", stage.get("options", []), index=None,
+                              key=f"story_answer_{node['id']}", label_visibility="collapsed")
+        submit = st.button("确认答案", width="stretch", type="primary", disabled=not answer)
+        hint_key = f"game_hint_unlocked::{node.get('id', '')}"
+        hint_cols = st.columns([1.1, 2])
+        with hint_cols[0]:
+            hint_disabled = bool(st.session_state.get(hint_key)) or int(progress.get("grain", 0) or 0) <= 0
+            if st.button(
+                "消耗 1 粮草查看线索" if not st.session_state.get(hint_key) else "线索已解锁",
+                key=f"unlock_hint::{node.get('id', '')}",
+                width="stretch",
+                disabled=hint_disabled,
+            ):
+                story_state["progress"]["grain"] = max(0, int(progress.get("grain", 0) or 0) - 1)
+                st.session_state["story_state"] = story_state
+                st.session_state[hint_key] = True
+                st.rerun()
+        with hint_cols[1]:
+            st.caption("线索只提示判断方向，不直接给答案；粮草不足时无法查看。")
+        if st.session_state.get(hint_key):
+            render_hint_panel(stage, stage.get("role", {}) or {})
 
-hint_key = f"game_hint_unlocked::{node.get('id', '')}"
-hint_cols = st.columns([1.1, 2])
-with hint_cols[0]:
-    hint_disabled = bool(st.session_state.get(hint_key)) or int(progress.get("grain", 0) or 0) <= 0
-    if st.button(
-        "消耗 1 粮草查看线索" if not st.session_state.get(hint_key) else "线索已解锁",
-        key=f"unlock_hint::{node.get('id', '')}",
-        width="stretch",
-        disabled=hint_disabled,
-    ):
-        story_state["progress"]["grain"] = max(0, int(progress.get("grain", 0) or 0) - 1)
-        st.session_state["story_state"] = story_state
-        st.session_state[hint_key] = True
-        st.rerun()
-with hint_cols[1]:
-    st.caption("线索只提示判断方向，不直接给答案；粮草不足时无法查看。")
-if st.session_state.get(hint_key):
-    render_hint_panel(stage, stage.get("role", {}) or {})
 
-render_section("多媒体材料", "请依据当前材料与此前展览学习作答；本关答案解析将在提交后显示。")
-material_left, material_right = st.columns([1.1, 1])
-with material_left:
-    st.markdown(f"**材料类型：** {stage.get('question_type', '情境选择题')}")
-    if stage.get("material_title"):
-        st.markdown(f"**{stage.get('material_title', '')}**")
-with material_right:
-    if stage.get("question_type") == "看图识史":
-        st.caption("请观察图片中的地点、人物、场景或路线特征。")
-    elif stage.get("question_type") == "地图纠错":
-        st.caption("请对照路线图判断哪一项表述存在偏差。")
-    elif stage.get("question_type") == "听音辨曲":
-        st.caption("请播放音频线索，再判断它与哪类历史情境相关。")
-    else:
-        st.caption("请根据题干情境和角色任务作出选择。")
-
-render_answer_arena(stage, node)
-render_option_cards(stage)
-answer = st.radio("作答选项", stage.get("options", []), index=None, key=f"story_answer_{node.get('id', '')}")
-
-if st.button("提交答案", width="stretch", type="primary", disabled=not answer):
+if submit:
     old_progress = story_state.get("progress", {}) or {}
     result = submit_stage_answer(story_state, answer or "", tactic_id=selected_tactic_id)
     answer_detail = result.get("answer_detail", {})

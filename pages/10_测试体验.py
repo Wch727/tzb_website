@@ -26,7 +26,8 @@ from streamlit_ui import (
 setup_page("导览速览", icon="🧭")
 render_top_nav("导览速览")
 render_section("导览速览", "从重点问题、代表性节点与讲解入口切入，快速把握整站主线内容。")
-render_model_banner()
+with st.expander("模型与使用说明"):
+    render_model_banner()
 
 provider_config = build_current_provider_config()
 sample = load_home_sample_content()

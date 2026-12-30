@@ -8,24 +8,19 @@ import streamlit as st
 
 from content_store import get_chapter_for_node, get_route_chapters, get_route_node_data
 from media import render_audio_player, render_digital_human, render_node_image
-from rag import get_rag_status
 from sample_content import load_home_sample_content
 from streamlit_ui import (
-    render_chapter_overview_cards,
     render_curatorial_note,
     render_detail_panels,
-    render_exhibition_hero,
     render_feature_ribbon,
     render_formal_script,
     render_gallery_frame,
     render_ledger_cards,
-    render_metrics,
     render_section,
     render_top_nav,
     setup_page,
 )
 from template_renderer import render_template, render_template_block
-from utils import get_visible_user_models
 
 
 def _jump_to_node(node_id: str) -> None:
@@ -108,33 +103,6 @@ def _render_game_page_link(label: str = "进入互动闯关") -> None:
     )
 
 
-def _render_home_action_links() -> None:
-    """渲染首页首屏的三枚主入口按钮。"""
-    items = [
-        {"label": "开始长征导览", "href": "/长征路线", "class_name": "home-action-link primary"},
-        {"label": "进入互动闯关", "href": "/剧情答题", "class_name": "home-action-link solid"},
-        {"label": "进入导览速览", "href": "/测试体验", "class_name": "home-action-link outline"},
-    ]
-    links_html = "".join(
-        render_template(
-            "home_action_link.html",
-            label=html.escape(item["label"]),
-            href=html.escape(item["href"]),
-            class_name=html.escape(item["class_name"]),
-        )
-        for item in items
-    )
-    st.markdown(
-        render_template_block(
-            "home_action_links.html",
-            "home_exhibit.css",
-            links_html=links_html,
-            extra_class="",
-        ),
-        unsafe_allow_html=True,
-    )
-
-
 def _render_spirit_topics_grid(topics: list[dict]) -> None:
     """渲染等高对齐的长征精神专题卡片。"""
     cards_html = ""
@@ -197,90 +165,40 @@ def _render_route_overview_board(chapters: list[dict[str, object]]) -> None:
 setup_page("首页", icon="🏛️")
 render_top_nav("首页")
 
-status = get_rag_status()
-models = get_visible_user_models()
 sample = load_home_sample_content()
 chapters = get_route_chapters()
 total_nodes = sum(len(item.get("nodes", [])) for item in chapters)
 featured_nodes = sample.get("featured_nodes", [])
-lead_node = featured_nodes[0] if featured_nodes else {}
 story_tracks = sample.get("story_tracks", [])
 default_story_id = story_tracks[0].get("id", "overall_story") if story_tracks else "overall_story"
 selected_story_id = st.session_state.get("home_story_track_id", default_story_id)
 selected_story = next((item for item in story_tracks if item.get("id") == selected_story_id), story_tracks[0] if story_tracks else {})
 
-render_exhibition_hero(
-    title="长征精神·沉浸式云端答题互动平台",
-    subtitle=(
-        "以长征主线为展陈骨架，把路线导览、知识百问、讲解生成与互动答题组织成一个更接近数字展馆入口的线上主题展。"
-    ),
-    background_path=lead_node.get("image", "") or sample.get("hero_route_map", "assets/images/changzheng_route_map.jpg"),
-    tags=["主线导览", "展项浏览", "知识百问", "互动闯关", "图文音一体"],
-    storyline_items=[
-        {"label": chapter.get("badge", "篇章"), "title": chapter.get("title", ""), "desc": chapter.get("subtitle", "")[:42]}
-        for chapter in chapters[:4]
-    ],
-    side_title=lead_node.get("title", "长征主线导览"),
-    side_text=(
-        lead_node.get("summary", "")
-        or "从瑞金出发到会宁会师，网站把长征主线拆解为可连续浏览的篇章与展项，让用户像在专题展中一样逐步进入历史情境。"
-    ),
-    side_points=[
-        "先看四大篇章，再进入具体展项",
-        "各节点均收录讲解、问答与互动学习内容",
-        "没有模型时也能依靠静态厚内容完整浏览",
-    ],
-)
+with st.container(key="panorama"):
+    st.html("""
+        <div class="years">1934 — 1936　 /　 THE LONG MARCH</div>
+        <h1 class="marchTitle">万里长征</h1>
+        <div class="verse">红军不怕远征难，万水千山只等闲。</div>
+    """)
+    with st.container(horizontal=True, key="startMarch"):
+        if st.button("继续挑战" if st.session_state.get("game_active") else "开始闯关", icon=":material/play_arrow:", type="primary"):
+            st.switch_page("pages/4_剧情答题.py")
+        if st.button("探索路线", icon=":material/map:"):
+            st.switch_page("pages/3_长征路线.py")
 
-intro_left, intro_right = st.columns([1.2, 1])
-with intro_left:
-    render_curatorial_note(
-        title="长征主题展",
-        body=(
-            "从中央苏区出发，到陕甘会师胜利结束，长征既是一段波澜壮阔的革命征程，也是一部理想信念、战略智慧和人民力量共同书写的历史篇章。"
-        ),
-        label="主题导语",
-    )
-with intro_right:
-    render_curatorial_note(
-        title="主线导览",
-        body=(
-            "可先沿四大篇章浏览，再进入重点节点。湘江战役、遵义会议、四渡赤水和飞夺泸定桥，是理解长征转折、战略机动和胜利意义的重要入口。"
-        ),
-        label="导览提要",
-    )
-    _render_home_action_links()
+st.html(f'<div class="atlasTitle">沿途四章<small>共 {len(chapters)} 章　/　{total_nodes} 个历史节点</small></div>')
+with st.container(key="atlas"):
+    chapter_cols = st.columns(4)
+    for index, chapter in enumerate(chapters):
+        with chapter_cols[index % 4]:
+            nodes = chapter.get("nodes", [])
+            names = f"{nodes[0].get('title', '')} → {nodes[-1].get('title', '')}" if nodes else ""
+            st.html(f'<div class="chapterNo">{index + 1:02d}　 /　{len(nodes)} 站</div>')
+            if st.button(chapter.get("title", "") + "　→", key=f"home_chapter_{chapter.get('id')}", width="stretch"):
+                _jump_to_chapter(chapter.get("id", ""))
+            st.caption(names)
 
-render_metrics(
-    [
-        {"label": "主线节点", "value": total_nodes},
-        {"label": "知识切片", "value": status.get("chunk_count", 0)},
-        {"label": "开放模型", "value": len(models)},
-        {"label": "展陈篇章", "value": len(chapters)},
-    ]
-)
-
-render_feature_ribbon(
-    [
-        {
-            "label": "主展定位",
-            "title": "以路线为主轴",
-            "desc": "从出发、转折、突破到会师，网站采用章节式展陈结构，而不是零散知识点堆叠。",
-        },
-        {
-            "label": "学习方式",
-            "title": "以题带学",
-            "desc": "通过节点阅读、知识百问、讲解生成与互动答题，把浏览体验转化为学习过程。",
-        },
-        {
-            "label": "阅读路径",
-            "title": "先主线，后专题",
-            "desc": "推荐先看长征主线，再进入人物、精神、讲解与活动入口，形成更完整的认知链路。",
-        },
-    ]
-)
-
-render_gallery_frame("长征故事", "从整条主线或单个篇章切入，先听一遍长征，再进入对应展项继续浏览。")
+render_gallery_frame("长征故事", "选择全程或一个篇章，听一段长征往事。")
 track_cols = st.columns(len(story_tracks) if 0 < len(story_tracks) <= 5 else 5)
 for index, track in enumerate(story_tracks[:5]):
     with track_cols[index]:
@@ -354,27 +272,6 @@ with story_right:
         if st.button(question, key=f"home_story_question::{selected_story.get('id', '')}::{index}", width="stretch"):
             _jump_to_question(question)
 
-render_section("主展结构", "四大篇章共同构成长征主展线，可先整体浏览，再进入关键节点。")
-render_chapter_overview_cards(chapters)
-
-render_detail_panels(
-    [
-        {
-            "title": "路线导览",
-            "desc": "以长征时间线为骨架，把节点、人物、事件与精神专题组织成连续浏览的征程体验。",
-        },
-        {
-            "title": "知识百问",
-            "desc": "从推荐问题、节点相关问题与主题问答切入，把历史阅读与问题学习结合起来。",
-        },
-        {
-            "title": "互动学习",
-            "desc": "每个关键节点均收录互动答题、讲解生成与相关史料，形成完整学习链路。",
-        },
-    ]
-)
-
-render_gallery_frame("重点展项导览", "从最能代表长征转折、战略机动和胜利会师的节点切入，快速建立主线认识。")
 render_section("重点展项", "从最能代表长征主线与历史转折的节点进入，逐步建立整条征程的整体认识。")
 feature_cols = st.columns(3)
 for index, node in enumerate(featured_nodes):
@@ -386,41 +283,6 @@ for index, node in enumerate(featured_nodes):
         st.markdown(f"<div class='small-muted'>{node.get('significance', '')[:80]}...</div>", unsafe_allow_html=True)
         if st.button("进入展项", key=f"home_featured_{node.get('id')}", width="stretch"):
             _jump_to_node(node.get("id", ""))
-
-render_feature_ribbon(
-    [
-        {
-            "label": "序厅导览",
-            "title": "从路线总览进入",
-            "desc": "先看全线，再进入四大篇章中的具体节点，更容易把握长征的整体逻辑。",
-        },
-        {
-            "label": "重点建议",
-            "title": "优先看转折节点",
-            "desc": "湘江战役、遵义会议、四渡赤水与泸定桥，集中呈现长征精神与战略转折的关键面貌。",
-        },
-        {
-            "label": "延展阅读",
-            "title": "人物与精神专题",
-            "desc": "在主线基础上继续看人物专题与长征精神，可把节点理解提升到更完整的历史叙事层面。",
-        },
-    ]
-)
-
-render_section("长征路线总览", "从出发、转折、突破到会师，沿着篇章顺序浏览，更容易把握整条征程。")
-chapter_cols = st.columns(4)
-for index, chapter in enumerate(chapters):
-    with chapter_cols[index % 4]:
-        render_curatorial_note(
-            title=chapter.get("title", ""),
-            body=chapter.get("subtitle", ""),
-            label=chapter.get("badge", "篇章"),
-        )
-        for node in chapter.get("nodes", [])[:3]:
-            st.markdown(f"- **{node.get('title', '')}**")
-        if st.button("进入本篇章", key=f"home_chapter_{chapter.get('id')}", width="stretch"):
-            st.session_state["selected_chapter_id"] = chapter.get("id", "")
-            st.switch_page("pages/3_长征路线.py")
 
 render_gallery_frame("路线导览总板", "先看四大篇章，再从推荐线路进入代表节点，把整条长征主线真正走起来。")
 route_shell_left, route_shell_right = st.columns([1.08, 1.12], gap="large")

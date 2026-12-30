@@ -157,11 +157,18 @@ def render_node_detail(
     """渲染节点详情展项。"""
     node_id = node.get("id", key_prefix)
     chapter = get_chapter_for_node(node)
-    retrieval = retrieve_knowledge(
-        question=node.get("title", ""),
-        filters={"route_stage": node.get("route_stage", "")},
-        top_k=4,
-    )
+    try:
+        retrieval = retrieve_knowledge(
+            question=node.get("title", ""),
+            filters={"route_stage": node.get("route_stage", "")},
+            top_k=4,
+        )
+    except Exception as exc:
+        # 仅在向量库内部错误时使用展项自带的来源。
+        if type(exc).__module__ != "chromadb.errors":
+            raise
+        retrieval = {}
+        st.caption("知识库检索暂不可用，以下展示展项自带的资料与来源。")
     source_cards = _source_cards_from_retrieval(node, retrieval)
     related_nodes = get_related_nodes(node, limit=3)
     related_questions = build_node_related_questions(node, limit=4)

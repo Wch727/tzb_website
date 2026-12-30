@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -41,7 +42,13 @@ def embedder():
 
 def _client() -> chromadb.PersistentClient:
     ensure_chroma_ready()
-    return chromadb.PersistentClient(path=str(CHROMA_DIR))
+    path = str(CHROMA_DIR)
+    # Windows 上 HNSW 读取含中文的绝对路径会失败。保持同一目录，不改变进程工作目录。
+    if os.name == "nt" and not path.isascii() and CHROMA_DIR.drive.lower() == Path.cwd().drive.lower():
+        relative = os.path.relpath(CHROMA_DIR)
+        if relative.isascii():
+            path = relative
+    return chromadb.PersistentClient(path=path)
 
 
 def _collection_name() -> str:
@@ -86,17 +93,6 @@ def _write_repository_manifest() -> None:
 def _repository_manifest_matches() -> bool:
     manifest = read_json(REPOSITORY_MANIFEST_PATH, {}) or {}
     return manifest.get("signature") == _repository_signature()
-
-
-def _should_rebuild_for_prebuilt_chunks() -> bool:
-    """如果仓库内已有预构建 chunk，但当前向量库尚未纳入，则触发重建。"""
-    from knowledge_base import PREBUILT_CHUNKS_PATH
-
-    if not PREBUILT_CHUNKS_PATH.exists():
-        return False
-    status = get_rag_status()
-    source_type_counts = status.get("source_type_counts", {}) or {}
-    return int(source_type_counts.get("prebuilt_chunk", 0)) <= 0
 
 
 def _source_files_from_docs(documents: List[Dict[str, Any]]) -> List[str]:
@@ -233,14 +229,7 @@ def ensure_default_knowledge_base() -> Dict[str, Any]:
             "default_result": default_result,
             "status": get_rag_status(),
         }
-    if _should_rebuild_for_prebuilt_chunks():
-        rebuild_result = rebuild_knowledge_base()
-        return {
-            "message": "检测到预构建本地 chunk 尚未纳入知识库，已自动重建。",
-            "initialized": True,
-            "default_result": rebuild_result.get("default_result", {}),
-            "status": rebuild_result.get("status", {}),
-        }
+    # 签名已覆盖预切分 JSONL。同名上传文件会替换预切分记录，不能用来源标签判断缺失。
     if not _repository_manifest_matches():
         rebuild_result = rebuild_knowledge_base()
         return {

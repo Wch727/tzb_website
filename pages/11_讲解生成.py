@@ -23,7 +23,8 @@ setup_page("讲解生成", icon="📝")
 render_top_nav("讲解生成")
 
 render_section("讲解与脚本生成", "围绕长征史知识库进行检索与生成，并同步呈现语音与讲解员展示。")
-render_model_banner()
+with st.expander("模型与使用说明"):
+    render_model_banner()
 
 provider_config = build_current_provider_config()
 route_nodes = load_route_nodes()

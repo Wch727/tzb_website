@@ -1,0 +1,109 @@
+:root {
+  --ink:#10283e;
+  --seal:#d83825;
+  --rule:#d1dfe9;
+  --display:"Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;
+  --scene:url("__MARCH__");
+}
+.stApp {background:#f2f6fa;color:var(--ink)}
+.stApp .block-container {max-width:1440px;padding:3.6rem 5vw 6rem}
+[data-testid=stHeader] {background:#f2f6fa}
+[data-testid=stSidebar] {background:#0e263c}
+.stApp button[kind] {border-radius:5px;box-shadow:none;transition:background .18s,color .18s}
+.stApp button[kind=primary] {background:var(--seal);border-color:var(--seal);color:white}
+.stApp button[kind=primary]:hover {background:#b52917}
+.stApp button[kind=secondary] {background:#fff;border-color:var(--rule);color:var(--ink)}
+.stApp button[kind=secondary]:hover {color:var(--seal);border-color:var(--seal)}
+.st-key-museumNav {border-bottom:1px solid var(--rule);padding-bottom:12px;align-items:center}
+.wordmark {font:900 24px var(--display);letter-spacing:2px;white-space:nowrap;margin-right:clamp(12px,7vw,130px)}
+.wordmark b {display:inline-block;background:var(--seal);color:#fff;padding:5px 6px;font:20px sans-serif;border-radius:3px;vertical-align:2px}
+.stApp .st-key-museumNav button[kind] {background:none;border:0;border-radius:0;color:var(--ink);padding:6px clamp(5px,1vw,18px)}
+.stApp .st-key-museumNav button[kind=primary],.stApp .st-key-museumNav button[kind]:hover {color:var(--seal);box-shadow:inset 0 -2px var(--seal)}
+.stApp,.stApp :is(h1,h2,h3,h4,p,button,input,textarea) {font-family:var(--display)}
+.stApp .st-key-museumNav button p {font-weight:650}
+.st-key-panorama {
+  background:linear-gradient(93deg,#091c34 0%,#0e2c49ed 24%,#173b5788 45%,transparent 66%),var(--scene) center 52%/cover;
+  padding:clamp(58px,6.6vw,106px) 6%;border-radius:16px;overflow:hidden;
+}
+.years,.chapterNo {font:700 14px/1.4 Consolas,monospace;letter-spacing:2px}
+.years {color:#dcefff;display:flex;align-items:center}
+.years:before {content:"";width:36px;height:4px;background:#ff4c33;margin-right:14px;transform:skew(-16deg)}
+.stApp h1.marchTitle {background:url("__TITLE__") left center/contain no-repeat;color:transparent;font-size:0;width:min(38vw,555px);aspect-ratio:462/110;padding:0;margin:26px 0 20px}
+.verse {font:500 clamp(16px,1.4vw,21px)/1.7 var(--display);color:#fff;letter-spacing:.09em}
+.st-key-startMarch {margin-top:18px}
+.stApp .st-key-startMarch button[kind] {padding:12px 24px;border-radius:8px;font-weight:bold}
+.stApp .st-key-startMarch button[kind=secondary] {color:white;background:#183956ad;border-color:#aac2d5}
+.stApp .st-key-startMarch button[kind=secondary]:hover {background:#265170}
+.atlasTitle {display:flex;align-items:center;font:900 28px var(--display);margin:19px 0 0}
+.atlasTitle small {margin-left:auto;color:#486079;font:14px var(--display)}
+.st-key-atlas [data-testid=stHorizontalBlock] {gap:0}
+.st-key-atlas [data-testid=stColumn] {position:relative;padding:25px 0 16px 14px}
+.st-key-atlas [data-testid=stColumn]:before {content:"";position:absolute;top:7px;left:20px;right:-20px;border-top:2px solid #9cb3c8}
+.st-key-atlas [data-testid=stColumn]:last-child:before {right:0;border-top-style:dashed}
+.st-key-atlas [data-testid=stColumn]:after {content:"";position:absolute;left:14px;top:2px;width:12px;height:12px;background:#fff;border-radius:50%;border:3px solid #1d4364;box-sizing:border-box}
+.st-key-atlas [data-testid=stColumn]:hover:after {background:var(--seal);border-color:var(--seal);box-shadow:0 0 0 5px #dc40242a}
+.chapterNo {color:#466788;font-size:13px}
+.st-key-atlas [data-testid=stVerticalBlock] {gap:4px}
+.stApp .st-key-atlas button[kind] {border:none;background:none;padding:0;justify-content:start}
+.st-key-atlas button p {font:900 clamp(18px,1.6vw,24px) var(--display)}
+.st-key-atlas button [data-testid=stMarkdownContainer] {text-align:left;width:100%}
+.stApp .st-key-routeTabs button[kind] {padding:14px 4px;border-radius:8px}
+.stApp .st-key-routeTabs button[kind=primary] {background:#123554;border-color:#123554}
+.stApp .st-key-waypoints button[kind] {background:#e1ebf4;color:#163a59;border:0;border-radius:30px}
+.stApp .st-key-waypoints button[kind]:hover {background:#c9deef}
+.stApp .hero-banner {background:linear-gradient(90deg,#0b233b 8%,#0b233bd9 47%,#16365124),var(--scene) center 56%/cover;border:none;border-radius:6px;padding:clamp(24px,4vw,62px);box-shadow:none}
+.hero-banner .hero-title {font:900 clamp(30px,3vw,48px)/1.4 var(--display);color:#fff}
+.hero-banner .hero-subtitle {max-width:60%;line-height:1.85;color:#fff}
+.stApp :is(.gallery-frame,.section-title) {background:none;box-shadow:none;border:none;border-left:4px solid var(--seal);padding:0 0 0 16px;margin:28px 0 8px;border-radius:0}
+.stApp :is(.gallery-title,.section-title) {font:900 28px/1.4 var(--display);color:var(--ink)}
+.stApp :is(.gallery-subtitle,.section-subtitle) {color:#53687a;line-height:1.8}
+.stApp :is(.ledger-card,.metric-card,.detail-panel,.curatorial-note,.chapter-card,.feature-card,.home-spirit-card,.game-answer-arena,.game-hint-panel,.digital-human-card,.digital-human-text-block) {box-shadow:none;border:1px solid var(--rule);border-radius:6px;background:#fff}
+.stApp :is(.ledger-title,.metric-value,.chapter-title,.detail-title,.curatorial-title) {font-family:var(--display);color:var(--ink)}
+.stApp :is(.ledger-index,.metric-label,.curatorial-label) {color:var(--seal)}
+.stApp [data-testid=stImage] img {border-radius:5px}
+@media(max-width:1000px) {
+  .wordmark {margin-right:4px;font-size:20px}
+  .st-key-panorama {background-position:53% center}
+
+}
+@media(max-width:760px) {
+  .stApp .block-container {padding:3.4rem 16px 4rem}
+  .st-key-museumNav {gap:3px!important}
+  .st-key-museumNav [data-testid=stElementContainer]:has(.wordmark) {width:100%!important}
+  .stApp .st-key-museumNav button[kind] {padding:4px 6px}
+  .st-key-museumNav button p {font-size:14px}
+  .st-key-panorama {padding:32px 19px 53vw;background:linear-gradient(#091f37 39%,#0d3051ed 51%,transparent 72%),var(--scene) 92% bottom/auto 53% no-repeat}
+  .stApp h1.marchTitle {width:82%;margin:20px 0 14px}
+  .years {font-size:11px;letter-spacing:1px}
+  .st-key-atlas [data-testid=stColumn] {padding:0 0 19px 34px}
+  .st-key-atlas [data-testid=stColumn]:before {border:0;border-left:2px solid #9cb3c8;inset:8px auto -8px 10px}
+  .st-key-atlas [data-testid=stColumn]:last-child:before {display:none}
+  .st-key-atlas [data-testid=stColumn]:after {left:5px;top:4px}
+  .verse {font-size:15px;letter-spacing:0}
+  .stApp .st-key-startMarch button[kind] {padding:8px 10px}
+  .st-key-startMarch {margin:0}
+  .atlasTitle {font-size:23px}
+  .atlasTitle small {font-size:12px}
+  .hero-banner .hero-subtitle {max-width:100%}
+  .stApp .hero-banner {background:linear-gradient(#0d2541c9,#0d2541cf),var(--scene) right/cover}
+}
+
+.stApp [data-testid=stToolbar] {display:none}
+.stApp [data-testid=stHeader] {height:0}
+.stApp .block-container {padding-top:1.6rem}
+.stApp :is(.game-lobby-shell,.game-campaign-map,.game-command-center,.game-chapter-prologue) {background:linear-gradient(115deg,#0c213c,#235679);color:white;border-radius:8px;box-shadow:none}
+.stApp :is(.role-loadout-card,.platform-level-card,.game-collectible-card,.game-hud-card,.game-chapter-mission-card,.script-sheet,.feature-item) {box-shadow:none;border-radius:6px}
+@media(max-width:760px) {
+  .stApp .block-container {padding-top:2.6rem}
+}
+.stApp .game-chapter-mission {background:white;color:var(--ink);border:1px solid var(--rule);box-shadow:none;border-radius:12px}
+.stApp .game-chapter-mission.active {background:#123654;color:white;border-color:#123654}
+.stApp .game-chapter-mission.done {background:#155b58;color:white}
+.stApp .game-chapter-mission :is(h3,p,.game-chapter-nodes,.game-chapter-reward) {color:inherit}
+.stApp .game-chapter-mission:not(.active):not(.done) .game-chapter-top :is(span,b) {background:#e3eef7;color:#214766}
+.stApp .st-key-atlas button[kind] {width:fit-content}
+.stApp .st-key-museumNav button[kind=primary] {outline:none;border-color:transparent}
+@media(max-width:760px) {
+  .st-key-routeTabs [data-testid=stColumn] {min-width:calc(50% - 10px);flex:1 1 45%}
+  .st-key-museumNav .wordmark {font-size:17px;letter-spacing:0}
+}

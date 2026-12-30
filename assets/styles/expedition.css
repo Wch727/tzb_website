@@ -1,0 +1,153 @@
+/* Expedition artwork and chapter selection */
+:root {
+  --paintings:url("__CHAPTERS__");
+  --night:#0b151a;
+  --gold:#ffd68a;
+  --paper:#fffaf0;
+  --fire:#ee482b;
+}
+.stApp:has(.st-key-warRoom,.st-key-battle,.game-result-banner,.st-key-panorama) {
+  background:var(--night);
+}
+/* Streamlit wraps keyed containers. Constrain only the reading area after the timeline. */
+.stApp:has(.st-key-panorama) .block-container {max-width:none;padding:0 0 5rem}
+[data-testid=stMainBlockContainer] > [data-testid=stVerticalBlock]:has(.st-key-panorama) {
+  gap:0;
+}
+[data-testid=stMainBlockContainer] > [data-testid=stVerticalBlock] > :is(.st-key-atlas,:has(> .st-key-atlas)) ~ * {
+  width:min(90%,1290px);margin:1rem auto 0;
+}
+.stApp:has(.st-key-panorama) .st-key-museumNav {
+  position:absolute;inset:18px 5% auto;width:90%;z-index:3;border:0
+}
+.stApp:has(.st-key-panorama,.st-key-warRoom,.st-key-battle,.game-result-banner) .st-key-museumNav {
+  color:var(--paper);border-color:#ffffff26;
+}
+.stApp:has(.st-key-panorama,.st-key-warRoom,.st-key-battle,.game-result-banner) .st-key-museumNav button[kind] {color:var(--paper)}
+.stApp:has(.st-key-panorama,.st-key-warRoom,.st-key-battle,.game-result-banner) .st-key-museumNav button[kind=primary] {color:var(--gold);box-shadow:inset 0 -2px var(--gold)}
+.stApp:has(.st-key-panorama,.st-key-warRoom,.st-key-battle,.game-result-banner) [data-testid=stHeader] {background:transparent}
+.stApp .st-key-panorama {
+  border-radius:0;margin-top:0;min-height:clamp(530px,73vh,920px);justify-content:center;
+  background:linear-gradient(180deg,#071217e8,transparent 26%,transparent 65%,#0b151a),linear-gradient(90deg,#071217cf,#07121766 41%,transparent 66%),var(--scene) 74% top/cover;
+  padding:130px 7vw 74px;
+}
+.stApp .st-key-panorama .years {color:var(--gold)}
+.stApp .st-key-panorama .verse {color:#f8ead4;text-shadow:0 2px 6px black}
+.stApp .st-key-startMarch button[kind=secondary] {background:#0b151a66;border-color:#fff8}
+.stApp .st-key-startMarch button[kind=primary],.stApp .st-key-launchMission button[kind],.stApp .st-key-warRoom button[kind=primary]:has([data-testid=stIconMaterial]) {
+  background:linear-gradient(100deg,#bd2d16,#fa5932);border:0;color:white;min-width:175px;
+  padding:14px 26px;clip-path:polygon(7% 0,100% 0,94% 100%,0 100%);border-radius:0;
+}
+.stApp .st-key-startMarch button p,.stApp .st-key-launchMission button p {font-size:18px;font-weight:800;letter-spacing:2px}
+.stApp .st-key-panorama button:hover,.stApp .st-key-launchMission button:hover {filter:brightness(1.22)}
+.stApp:has(.st-key-panorama) {background:#f2f6fa}
+.stApp:has(.st-key-panorama) [data-testid=stElementContainer]:has(.atlasTitle) {display:none}
+.stApp:has(.st-key-panorama) .st-key-atlas {
+  width:100%!important;background:var(--night);padding:18px 7vw 36px;min-height:calc(100svh - clamp(530px,73vh,920px));justify-content:center;margin-top:0;color:white
+}
+.st-key-atlas .chapterNo,.st-key-atlas [data-testid=stCaptionContainer] p {color:#bbcad0}
+.stApp .st-key-atlas button[kind] {color:var(--paper)}
+.stApp .st-key-atlas button[kind]:hover {color:var(--gold)}
+.st-key-atlas [data-testid=stColumn]:after {background:#e9bb73;border-color:#735738;transform:rotate(45deg);border-radius:0}
+.st-key-atlas [data-testid=stColumn]:before {border-color:#917856}
+.stApp:has(.st-key-warRoom) {
+  background:linear-gradient(95deg,#09151af5 5%,#101c22bb 48%,#0814198c),linear-gradient(transparent 35%,#091419 95%),var(--scene) center/cover fixed;
+}
+.stApp:has(.st-key-warRoom,.st-key-battle,.game-result-banner) .block-container {max-width:1640px;padding:1.1rem 5vw 4rem}
+.stApp:has(.st-key-warRoom,.st-key-battle,.game-result-banner) [data-testid=stMain] {color:var(--paper)}
+.st-key-warRoom {padding:clamp(14px,5vh,72px) 0 4vh}
+.opsLabel,.missionCopy span,.battleHead,.battleArt small {
+  color:var(--gold);font:700 14px/1.5 Consolas,"Microsoft YaHei",sans-serif;letter-spacing:2px
+}
+.st-key-warRoom .opsLabel {margin-bottom:clamp(10px,3vh,40px);color:#f8f2e3;border-left:3px solid var(--fire);padding-left:14px}
+.stApp .missionCopy h1 {
+  font:1000 clamp(44px,5vw,88px)/1.16 "Microsoft YaHei","PingFang SC",sans-serif;
+  color:var(--paper);letter-spacing:.01em;transform:skew(-9deg);padding:12px 0 16px;
+  text-shadow:0 5px 24px #0007;margin:0
+}
+.missionCopy p {color:#dfdfd6;font-size:17px;line-height:1.8;max-width:26em}
+.supplies {color:#b5c7c9;font-size:14px}
+.stApp .st-key-chooseStop button[kind] {background:#101c2180;color:white;border:1px solid #ffffff42;border-radius:2px;padding:7px 14px}
+.stApp .st-key-chooseStop button[kind=primary] {background:#ffce7f1a;color:var(--gold);border-color:#fdd18a}
+.stApp .st-key-warRoom [data-testid=stPopover] button[kind] {color:#e2e6e3;background:transparent;border:none;padding:0}
+.st-key-scene1,.art1 {--pos:0%;--num:"01"}
+.st-key-scene2,.art2 {--pos:33.333%;--num:"02"}
+.st-key-scene3,.art3 {--pos:66.667%;--num:"03"}
+.st-key-scene4,.art4 {--pos:100%;--num:"04"}
+.st-key-chapterDeck {transform:skewX(-4deg);padding-inline:10px}
+.st-key-chapterDeck [data-testid=stHorizontalBlock] {align-items:center}
+.st-key-chapterDeck [data-testid=stColumn] {transition:flex .38s ease;min-width:0}
+.st-key-chapterDeck [data-testid=stColumn]:has(button[kind=primary]) {flex:1.55 1 0%}
+.stApp .st-key-chapterDeck button[kind] {
+  height:clamp(324px,51vh,580px);position:relative;overflow:hidden;isolation:isolate;
+  display:flex;align-items:end;justify-content:center;padding:0 3px 32px;
+  background:#101d22;border:1px solid #fff3;border-radius:4px;color:white;
+  box-shadow:0 18px 35px #0005;transition:transform .3s,border-color .3s,box-shadow .3s
+}
+.stApp .st-key-chapterDeck button[kind]:before,.battleArt:before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(#05101555,transparent 27%,transparent 50%,#081318 100%),var(--paintings) var(--pos) 50% / 400% 100%;
+  filter:saturate(.75) brightness(.75);transition:filter .4s,transform .6s
+}
+.stApp .st-key-chapterDeck button[kind]:after {
+  content:var(--num);position:absolute;top:14px;left:14px;color:white;
+  font:italic 900 clamp(26px,3vw,56px)/1 Arial,sans-serif;letter-spacing:-2px;text-shadow:0 2px 12px #0008
+}
+.stApp .st-key-chapterDeck button[kind=primary],.stApp .st-key-chapterDeck button[kind]:hover {
+  transform:translateY(-12px);border:2px solid var(--gold);box-shadow:0 0 26px #ffc06936,0 24px 40px #0007;
+}
+.stApp .st-key-chapterDeck button[kind=primary]:before,.stApp .st-key-chapterDeck button[kind]:hover:before {filter:none;transform:scale(1.035)}
+.stApp .st-key-chapterDeck button[kind=primary]:after {color:var(--gold)}
+.st-key-chapterDeck button p {font-size:14px;line-height:1.8;transform:skewX(4deg);text-shadow:0 2px 8px black}
+.st-key-chapterDeck button p:first-line {font-size:clamp(14px,1.38vw,24px);font-weight:900}
+.stApp:has(.st-key-warRoom,.st-key-battle,.game-result-banner) [data-testid=stExpander] details {border:1px solid #ffffff28;color:white;background:#101e25e8}
+.stApp:has(.st-key-warRoom,.st-key-battle,.game-result-banner) summary {color:#e4e9e6;background:transparent}
+.stApp:has(.st-key-warRoom,.st-key-battle,.game-result-banner) [data-testid=stExpanderDetails] {background:#f3f6f7;color:var(--ink);padding:1rem}
+.stApp:has(.st-key-battle,.game-result-banner) {background:radial-gradient(ellipse at 10% 10%,#24373d,#091318 75%)}
+.battleHead {display:flex;justify-content:space-between;padding:10px 0 20px}
+.battleArt {position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:end;min-height:clamp(275px,43vh,520px);padding:28px;overflow:hidden;border-radius:6px}
+.battleArt:before {filter:none;background-size:cover,400% auto}
+.stApp .battleArt h2,.stApp .st-key-battle h3 {color:white;line-height:1.45}
+.stApp .battleArt h2 {padding:6px 0 0;font-size:38px;font-style:italic}
+.stApp .st-key-answers [role=radiogroup] {gap:10px}
+.stApp .st-key-answers label {background:#ffffff09;padding:14px 18px;border:1px solid #ffffff35;border-radius:5px;width:100%;transition:background .2s,transform .2s;cursor:pointer;color:white}
+.stApp .st-key-answers label p {color:inherit;font-size:16px}
+.stApp .st-key-answers label:has(input:checked),.stApp .st-key-answers label:hover {background:#ffd68a18;color:var(--gold);border-color:var(--gold);transform:translateX(3px)}
+.st-key-battle [data-testid=stCaptionContainer] p {color:#c0cdd0}
+.stApp .st-key-battle button[kind=primary]:disabled {background:#394b52;color:#b6c4c7;border-color:#56676e}
+.stApp .game-result-banner {background:linear-gradient(110deg,#13272b,#203b40);border-radius:8px;color:white}
+.stApp button[kind]:focus-visible {outline:3px solid #ffb853;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference) {
+  .missionCopy,.battleArt,.game-result-banner {animation:missionIn .48s ease-out both}
+  @keyframes missionIn {from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+}
+@media(max-width:1000px) {
+  .st-key-chapterDeck {transform:none;padding:0}
+  .stApp .st-key-chapterDeck button[kind] {height:310px;padding-bottom:16px}
+  .st-key-chapterDeck button p {transform:none}
+  .st-key-chapterDeck button p:first-line {font-size:13px}
+}
+@media(max-width:760px) {
+  .stApp .st-key-panorama {min-height:550px;padding:300px 6vw 36px;background:linear-gradient(#061014fa,#06101499 20%,transparent 40%,#0b151afc 79%),var(--scene) 81% top/auto 78% no-repeat,var(--night)}
+  .stApp:has(.st-key-panorama) .st-key-museumNav {top:28px}
+  .stApp .st-key-startMarch button[kind] {min-width:0;padding:10px 15px}
+  .stApp .st-key-startMarch button p {font-size:15px}
+  .stApp:has(.st-key-warRoom,.st-key-battle,.game-result-banner) .block-container {padding:2.5rem 16px}
+  .st-key-warRoom {padding:0}
+  .st-key-warRoom .opsLabel {margin:0;font-size:12px}
+  .st-key-warRoom > [data-testid=stHorizontalBlock] {flex-direction:column-reverse;gap:18px}
+  .st-key-chapterDeck [data-testid=stHorizontalBlock] {flex-wrap:nowrap;gap:5px}
+  .st-key-chapterDeck [data-testid=stColumn] {flex:1 1 0!important;min-width:0!important;width:auto!important}
+  .stApp .st-key-chapterDeck button[kind] {height:clamp(146px,48vw,250px);padding:0 1px 8px}
+  .stApp .st-key-chapterDeck button[kind]:after {left:6px;top:7px;font-size:22px}
+  .stApp .st-key-chapterDeck button[kind=primary],.stApp .st-key-chapterDeck button[kind]:hover {transform:none}
+  .st-key-chapterDeck button p,.st-key-chapterDeck button p:first-line {font-size:clamp(10px,3vw,14px)}
+  .stApp .missionCopy h1 {font-size:38px;padding:6px 0}
+  .missionCopy p {font-size:14px;margin:0}
+  .battleArt {min-height:120px;padding:15px}
+  .stApp .battleArt h2 {font-size:25px}
+  .battleHead {font-size:12px;letter-spacing:0}
+}
+@media(prefers-reduced-motion:reduce) {
+  .st-key-chapterDeck *,.st-key-chapterDeck button:before,.st-key-answers label {transition:none!important;animation:none!important}
+}
